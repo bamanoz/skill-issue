@@ -81,6 +81,10 @@ Per-hub CLIs:
 
 Rule of thumb: use `scripts/install.sh` when you'd otherwise need to look up which CLI handles a given hub. Use the CLI directly when you already know the operation has nothing to do with hub selection.
 
+If you see exit code **65**, the hub is a search backend (e.g. `skills-sh`) and isn't directly installable — use `find.sh` to discover skills, then install them from their actual hubs. Exit code **127** means the driver CLI is missing (see above).
+
+For the full table of exit codes per script, see [references/REFERENCE.md](references/REFERENCE.md#exit-codes).
+
 ## Discovery model (no scheduled scans)
 
 Discovery happens **only as a side-effect** of workflows 1 and 2. There is no `discover.sh`, no cron, no auto-registration. The agent's job is to spot the `== NEW HUBS ==` block in `find.sh` output and the `[notice]` line in `install.sh` output, and ask the user in plain language.

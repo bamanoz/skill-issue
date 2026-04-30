@@ -48,10 +48,11 @@ all_hubs_json() {
   local user; user=$(user_registry_path)
   if [[ -f "$user" ]]; then
     jq -s '
-      (.[0].hubs // []) as $a
-      | (.[1].hubs // []) as $b
-      | ($a + $b)
-      | unique_by(.name)
+      (.[0].hubs // []) as $curated
+      | (.[1].hubs // []) as $user
+      | ($curated + $user)
+      | group_by(.name)
+      | map(.[-1])
     ' "$curated" "$user"
   else
     jq '.hubs' "$curated"
