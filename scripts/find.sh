@@ -27,7 +27,19 @@ done
 [[ -n "$QUERY" ]] || die "usage: find.sh <query> [--json]"
 
 # --- skills.sh ---
-sh_json=$(curl -fsS --get --data-urlencode "q=$QUERY" https://skills.sh/api/search 2>/dev/null || echo '{"skills":[]}')
+sh_json='{"skills":[]}'
+sh_status=ok
+if ! sh_json=$(curl -fsS --get --data-urlencode "q=$QUERY" https://skills.sh/api/search 2>/dev/null); then
+  sh_json='{"skills":[]}'
+  sh_status=unreachable
+  warn "skills.sh: request failed (network or DNS error)"
+fi
+# Defensive: if response isn't JSON with .skills, treat as bad payload.
+if ! printf '%s' "$sh_json" | jq -e '.skills' >/dev/null 2>&1; then
+  sh_json='{"skills":[]}'
+  [[ "$sh_status" == ok ]] && sh_status=bad-payload
+  warn "skills.sh: response was not the expected JSON shape"
+fi
 
 # Build set of known repos (from registry) for deduping new-hub candidates.
 known_repos=$(all_hubs_json | jq -r '.[].repo // empty' | sort -u)
@@ -48,8 +60,9 @@ new_hubs=$(printf '%s' "$sh_json" \
     ')
 
 if [[ "$FORMAT" == json ]]; then
-  jq -n --arg q "$QUERY" --argjson sh "$sh_json" --argjson new "$new_hubs" '{
+  jq -n --arg q "$QUERY" --arg sh_status "$sh_status" --argjson sh "$sh_json" --argjson new "$new_hubs" '{
     query: $q,
+    skills_sh_status: $sh_status,
     skills_sh: ($sh.skills // []),
     new_hubs: $new
   }'
@@ -57,10 +70,15 @@ if [[ "$FORMAT" == json ]]; then
 fi
 
 printf '== skills.sh ==\n'
-printf '%s' "$sh_json" | jq -r '.skills[]? | "  • \(.source)/\(.skillId)   (\(.installs // 0) installs)"' \
-  | head -20
-total=$(printf '%s' "$sh_json" | jq '.skills | length')
-[[ "$total" -gt 20 ]] && printf '  … and %d more\n' "$((total - 20))"
+if [[ "$sh_status" != ok ]]; then
+  printf '  (%s — check connection or try again later)\n' "$sh_status"
+else
+  printf '%s' "$sh_json" | jq -r '.skills[]? | "  • \(.source)/\(.skillId)   (\(.installs // 0) installs)"' \
+    | head -20
+  total=$(printf '%s' "$sh_json" | jq '.skills | length')
+  [[ "$total" -gt 20 ]] && printf '  … and %d more\n' "$((total - 20))"
+  [[ "$total" -eq 0 ]] && printf '  (no matches)\n'
+fi
 
 if command -v clawhub >/dev/null 2>&1; then
   printf '\n== clawhub ==\n'
