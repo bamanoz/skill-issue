@@ -1,0 +1,16 @@
+{
+  "$comment": "Copy to ~/.config/skill-issue/config.json. All fields optional; shown values are defaults.",
+  "confirmation": {
+    "before_register_hub": true,
+    "before_install_skill": false
+  },
+  "defaults": {
+    "target_agents": ["claude-code", "opencode"],
+    "method": "symlink",
+    "scope": "global"
+  },
+  "paths": {
+    "user_registry": "~/.config/skill-issue/registry.json",
+    "hub_clones": "~/.local/share/skill-issue/hubs"
+  }
+}

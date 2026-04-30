@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "skill-issue registry",
+  "type": "object",
+  "required": ["version", "hubs"],
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "hubs": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/hub" }
+    }
+  },
+  "$defs": {
+    "hub": {
+      "type": "object",
+      "required": ["name", "installer", "description", "source"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "Short slug used as the hub identifier in CLI commands."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["skill-hub", "search-backend"],
+          "default": "skill-hub",
+          "description": "skill-hub: a hub from which individual skills can be installed. search-backend: a catalog/search service used by find.sh; not directly installable."
+        },
+        "installer": {
+          "type": "string",
+          "enum": ["npx-skills", "clawhub", "git-symlink"],
+          "description": "Driver name under scripts/drivers/."
+        },
+        "repo": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+          "description": "GitHub owner/repo. Required for skill-hub entries with installer npx-skills or git-symlink."
+        },
+        "url": { "type": "string", "format": "uri" },
+        "catalog_api": { "type": "string", "format": "uri" },
+        "sitemap": { "type": "string", "format": "uri" },
+        "description": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "source": {
+          "type": "string",
+          "enum": ["curated", "user"],
+          "description": "Provenance: curated ships with skill-issue, user added manually via register-hub.sh."
+        },
+        "noninstall_message": {
+          "type": "string",
+          "description": "Message printed by install.sh when the user attempts to install from a search-backend hub."
+        },
+        "requires_cli": {
+          "oneOf": [
+            { "type": "string" },
+            {
+              "type": "object",
+              "required": ["name"],
+              "properties": {
+                "name": { "type": "string" },
+                "install_hint": { "type": "string" }
+              }
+            }
+          ],
+          "description": "External CLI binary that must be on PATH for this hub to work."
+        },
+        "installer_args": {
+          "type": "object",
+          "description": "Driver-specific extra arguments (passed verbatim by the driver)."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": { "const": "search-backend" }
+            }
+          },
+          "then": {
+            "required": ["noninstall_message"]
+          }
+        }
+      ]
+    }
+  }
+}

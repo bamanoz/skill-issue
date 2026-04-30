@@ -1,0 +1,67 @@
+{
+  "$schema": "../references/registry.schema.json",
+  "version": 1,
+  "hubs": [
+    {
+      "name": "anthropic-skills",
+      "installer": "npx-skills",
+      "repo": "anthropics/skills",
+      "url": "https://github.com/anthropics/skills",
+      "description": "Official Anthropic skill collection (PDF, web design, skill-creator, …).",
+      "tags": ["official", "general"],
+      "source": "curated"
+    },
+    {
+      "name": "vercel-agent-skills",
+      "installer": "npx-skills",
+      "repo": "vercel-labs/agent-skills",
+      "url": "https://github.com/vercel-labs/agent-skills",
+      "description": "Vercel-curated skills (frontend-design, react best practices, skill-creator).",
+      "tags": ["vercel", "frontend", "curated"],
+      "source": "curated"
+    },
+    {
+      "name": "superpowers",
+      "installer": "npx-skills",
+      "repo": "obra/superpowers",
+      "url": "https://github.com/obra/superpowers",
+      "description": "Jesse Vincent's agentic skills framework & development methodology.",
+      "tags": ["community", "methodology"],
+      "source": "curated"
+    },
+    {
+      "name": "mattpocock-skills",
+      "installer": "npx-skills",
+      "repo": "mattpocock/skills",
+      "url": "https://github.com/mattpocock/skills",
+      "description": "Matt Pocock's engineering process skills (diagnose, tdd, triage, zoom-out, …).",
+      "tags": ["community", "engineering", "process"],
+      "source": "curated"
+    },
+    {
+      "name": "clawhub",
+      "installer": "clawhub",
+      "url": "https://clawhub.ai",
+      "catalog_api": "https://clawhub.ai",
+      "description": "OpenClaw's public skill registry. Slug-based install, vector search, telemetry.",
+      "tags": ["registry", "openclaw"],
+      "source": "curated",
+      "requires_cli": {
+        "name": "clawhub",
+        "install_hint": "See https://clawhub.ai or https://github.com/openclaw/clawhub for install instructions."
+      }
+    },
+    {
+      "name": "skills-sh",
+      "kind": "search-backend",
+      "installer": "npx-skills",
+      "url": "https://skills.sh",
+      "catalog_api": "https://skills.sh/api/search",
+      "sitemap": "https://skills.sh/sitemap.xml",
+      "description": "Vercel's agent skills directory (skills.sh) — searchable catalog over many GitHub hubs.",
+      "tags": ["catalog", "vercel"],
+      "source": "curated",
+      "noninstall_message": "skills-sh is a search backend, not a single skill hub. Use scripts/find.sh <query> to discover skills, then scripts/install.sh <owner/repo> <skill> to install one."
+    }
+  ]
+}
