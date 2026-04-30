@@ -75,10 +75,24 @@ case "$CMD" in
     dest_root=$(target_root)
     mkdir -p "$dest_root"
     dest="$dest_root/$SKILL"
-    if [[ -e "$dest" || -L "$dest" ]]; then
-      warn "$dest already exists; removing"
-      rm -rf "$dest"
+
+    # Safe replace: only remove if it's *our* symlink (points inside hub_clones).
+    if [[ -L "$dest" ]]; then
+      current_target=$(readlink "$dest")
+      hub_clones=$(hub_clone_root)
+      case "$current_target" in
+        "$hub_clones"/*)
+          info "replacing existing skill-issue symlink: $dest"
+          rm -f "$dest"
+          ;;
+        *)
+          die "$dest is a symlink we don't own (-> $current_target). Remove it manually if you want skill-issue to manage this slot."
+          ;;
+      esac
+    elif [[ -e "$dest" ]]; then
+      die "$dest already exists and is not a symlink we manage. Remove it manually if you want skill-issue to install here."
     fi
+
     ln -s "$src" "$dest"
     info "linked $dest -> $src"
     ;;
