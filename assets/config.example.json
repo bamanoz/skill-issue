@@ -5,6 +5,7 @@
     "before_install_skill": false
   },
   "defaults": {
+    "$comment": "Empty target_agents means auto-detect installed agents. Use [\"universal\"] or [\"tabula\"] to force ~/.config/agents/skills or ~/.agents/skills.",
     "target_agents": [],
     "method": "symlink",
     "scope": "global"

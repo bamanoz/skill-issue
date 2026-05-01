@@ -24,7 +24,21 @@ case "$CMD" in
     ensure_cli
     HUB_JSON=${1:?hub json required}; shift
     SLUG=${1:?slug required}; shift || true
-    exec clawhub install "$SLUG" "$@"
+    plan=$(resolve_target_plan "$@")
+    passthrough=()
+    while IFS= read -r arg; do
+      passthrough+=("$arg")
+    done < <(printf '%s' "$plan" | jq -r '.passthrough[]?')
+
+    status=0
+    while IFS= read -r target; do
+      [[ -n "$target" ]] || continue
+      mkdir -p "$target"
+      workdir=$(dirname "$target")
+      dir=$(basename "$target")
+      clawhub --workdir "$workdir" --dir "$dir" install "$SLUG" "${passthrough[@]}" || status=$?
+    done < <(printf '%s' "$plan" | jq -r '.targets[]?')
+    exit "$status"
     ;;
   *)
     die "clawhub: unknown subcommand '$CMD' (expected: available|list|install)"

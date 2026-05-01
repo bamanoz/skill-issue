@@ -23,11 +23,15 @@ Requires `jq`, `curl`. Per-hub: `npx` (npx-skills), `clawhub` CLI (ClawHub), `gi
 
 ### 1. Install a skill
 
-User names a hub + skill → run `install.sh`. By default, the `npx-skills` driver follows Vercel's `find-skills` pattern: global, non-interactive install (`-g -y`) while letting `npx skills` auto-detect installed agents. Pass explicit agent flags after `--` only when the user names a target agent:
+User names a hub + skill → run `install.sh`. All drivers use the same target resolver. By default it installs globally and auto-detects installed agents from `assets/agents.json`; pass explicit target flags after `--` when the user names a target agent or path:
 ```bash
 scripts/install.sh anthropic-skills pdf
-scripts/install.sh anthropic-skills pdf -- -a claude-code
+scripts/install.sh anthropic-skills pdf -- --target-agent claude-code
+scripts/install.sh clawhub tdd -- --target-agent tabula
+scripts/install.sh some-git-hub skill -- --target ~/.agents/skills
 ```
+
+Target flags understood by every install driver: `--target-agent <agent>` (alias `--agent`/`-a`), `--target <path>`, `--scope global|project`, `--global`, `--project`. Driver-specific flags still pass through after target flags.
 
 If the user gives `owner/repo` instead of a registered hub name, `install.sh` accepts it as **ephemeral** (one-shot, not persisted) and prints a `[notice]` to stderr. **Tell the user** the hub isn't in their registry and offer `register-hub.sh` as a follow-up if they want to keep it.
 
@@ -78,7 +82,7 @@ Per-hub CLIs:
 |---|---|---|---|
 | `npx-skills` | `npx skills <subcommand>` | `find`, `list`, `update`, `remove`, `init` | https://github.com/vercel-labs/skills |
 | `clawhub` | `clawhub <subcommand>` | `search`, `explore`, `inspect`, `update`, `uninstall`, `login`, `publish`, `sync` | https://clawhub.ai |
-| `git-symlink` | `git` + filesystem | the clone lives in `~/.local/share/skill-issue/hubs/<hub>/`; symlinks are in `~/.agents/skills/` | — |
+| `git-symlink` | `git` + filesystem | the clone lives in `~/.local/share/skill-issue/hubs/<hub>/`; symlinks go to the shared target resolver's directories | — |
 
 Rule of thumb: use `scripts/install.sh` when you'd otherwise need to look up which CLI handles a given hub. Use the CLI directly when you already know the operation has nothing to do with hub selection.
 

@@ -16,7 +16,11 @@ hub_clone_root() {
 }
 
 target_root() {
-  printf '%s' "${SKILL_ISSUE_TARGET:-$HOME/.agents/skills}"
+  if [[ -n "${SKILL_ISSUE_TARGET:-}" ]]; then
+    printf '%s' "$SKILL_ISSUE_TARGET"
+    return
+  fi
+  resolve_target_plan | jq -r '.targets[0]'
 }
 
 ensure_clone() {
@@ -72,29 +76,36 @@ case "$CMD" in
     [[ -n "$repo" ]] || die "git-symlink.install: hub has no .repo"
     root=$(ensure_clone "$repo" "$name")
     src=$(find_skill_dir "$root" "$SKILL") || die "skill '$SKILL' not found in $root"
-    dest_root=$(target_root)
-    mkdir -p "$dest_root"
-    dest="$dest_root/$SKILL"
-
-    # Safe replace: only remove if it's *our* symlink (points inside hub_clones).
-    if [[ -L "$dest" ]]; then
-      current_target=$(readlink "$dest")
-      hub_clones=$(hub_clone_root)
-      case "$current_target" in
-        "$hub_clones"/*)
-          info "replacing existing skill-issue symlink: $dest"
-          rm -f "$dest"
-          ;;
-        *)
-          die "$dest is a symlink we don't own (-> $current_target). Remove it manually if you want skill-issue to manage this slot."
-          ;;
-      esac
-    elif [[ -e "$dest" ]]; then
-      die "$dest already exists and is not a symlink we manage. Remove it manually if you want skill-issue to install here."
+    if [[ -n "${SKILL_ISSUE_TARGET:-}" ]]; then
+      plan=$(jq -n --arg target "$SKILL_ISSUE_TARGET" '{targets:[$target], passthrough:[]}')
+    else
+      plan=$(resolve_target_plan "$@")
     fi
+    hub_clones=$(hub_clone_root)
+    while IFS= read -r dest_root; do
+      [[ -n "$dest_root" ]] || continue
+      mkdir -p "$dest_root"
+      dest="$dest_root/$SKILL"
 
-    ln -s "$src" "$dest"
-    info "linked $dest -> $src"
+      # Safe replace: only remove if it's *our* symlink (points inside hub_clones).
+      if [[ -L "$dest" ]]; then
+        current_target=$(readlink "$dest")
+        case "$current_target" in
+          "$hub_clones"/*)
+            info "replacing existing skill-issue symlink: $dest"
+            rm -f "$dest"
+            ;;
+          *)
+            die "$dest is a symlink we don't own (-> $current_target). Remove it manually if you want skill-issue to manage this slot."
+            ;;
+        esac
+      elif [[ -e "$dest" ]]; then
+        die "$dest already exists and is not a symlink we manage. Remove it manually if you want skill-issue to install here."
+      fi
+
+      ln -s "$src" "$dest"
+      info "linked $dest -> $src"
+    done < <(printf '%s' "$plan" | jq -r '.targets[]?')
     ;;
   *)
     die "git-symlink: unknown subcommand '$CMD' (expected: available|list|install)"

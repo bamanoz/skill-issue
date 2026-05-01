@@ -23,27 +23,26 @@ case "$CMD" in
     repo=$(printf '%s' "$HUB_JSON" | jq -r '.repo // empty')
     [[ -n "$repo" ]] || die "npx-skills.install: hub has no .repo"
 
-    has_scope=0
+    plan=$(resolve_target_plan "$@")
+    scope=$(printf '%s' "$plan" | jq -r '.scope')
+
     has_yes=0
-    has_agent=0
     has_method=0
-    for arg in "$@"; do
+    passthrough=()
+    while IFS= read -r arg; do
+      passthrough+=("$arg")
       case "$arg" in
-        -g|--global|-p|--project) has_scope=1 ;;
         -y|--yes)                 has_yes=1 ;;
-        -a|--agent|--agent=*)     has_agent=1 ;;
         --copy)                   has_method=1 ;;
       esac
-    done
+    done < <(printf '%s' "$plan" | jq -r '.passthrough[]?')
 
     defaults=()
 
-    # Upstream find-skills recommends global, non-interactive installs without
-    # forcing --agent. The Skills CLI auto-detects installed agents; callers can
-    # still override with args after `--`.
-    scope=$(cfg_get '.defaults.scope' 'global')
-    if [[ "$has_scope" -eq 0 && "$scope" == "global" ]]; then
+    if [[ "$scope" == "global" ]]; then
       defaults+=("-g")
+    else
+      defaults+=("-p")
     fi
     if [[ "$has_yes" -eq 0 ]]; then
       defaults+=("-y")
@@ -54,17 +53,17 @@ case "$CMD" in
       defaults+=("--copy")
     fi
 
-    if [[ "$has_agent" -eq 0 && -f "$SKILL_ISSUE_CONFIG" ]]; then
-      while IFS= read -r agent; do
-        [[ -n "$agent" ]] && defaults+=("-a" "$agent")
-      done < <(jq -r '.defaults.target_agents[]? // empty' "$SKILL_ISSUE_CONFIG" 2>/dev/null || true)
-    fi
+    while IFS= read -r agent; do
+      [[ -n "$agent" ]] || continue
+      npx_agent=$(agent_json_by_name "$agent" | jq -r '.npx_agent // .name')
+      defaults+=("-a" "$npx_agent")
+    done < <(printf '%s' "$plan" | jq -r '.agents[]?')
 
     # npx -y answers npm's package prompt; skills -y answers the Skills CLI prompt.
-    if [[ "${#defaults[@]}" -gt 0 ]]; then
-      exec npx -y skills add "$repo" --skill "$SKILL" "${defaults[@]}" "$@"
+    if [[ "${#passthrough[@]}" -gt 0 ]]; then
+      exec npx -y skills add "$repo" --skill "$SKILL" "${defaults[@]}" "${passthrough[@]}"
     fi
-    exec npx -y skills add "$repo" --skill "$SKILL" "$@"
+    exec npx -y skills add "$repo" --skill "$SKILL" "${defaults[@]}"
     ;;
   *)
     die "npx-skills: unknown subcommand '$CMD' (expected: available|list|install)"

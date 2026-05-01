@@ -20,6 +20,7 @@ Path: `~/.config/skill-issue/config.json` (override with `SKILL_ISSUE_CONFIG`).
     "before_install_skill": false
   },
   "defaults": {
+    "$comment": "Empty target_agents means auto-detect installed agents.",
     "target_agents": [],
     "method": "symlink",
     "scope": "global"
@@ -53,6 +54,34 @@ Each `scripts/drivers/<installer>.sh` accepts these subcommands:
 | `install` | `<hub-json> <skill> [extra...]` | install the skill. `extra` args are forwarded from `install.sh ... -- <here>`. |
 
 `<hub-json>` is the full hub object from the merged registry, passed as a single JSON string argument. Drivers parse it with `jq`.
+
+## Target resolution
+
+All install drivers share one target resolver in `scripts/_lib.sh`. The resolver is backed by `assets/agents.json`, a small mirror of the upstream `vercel-labs/skills` agent registry plus local additions such as `tabula`.
+
+Target flags are accepted after `--` in `scripts/install.sh` and consumed before driver-specific passthrough args:
+
+| Flag | Meaning |
+|---|---|
+| `--target-agent <agent>` | Install for a known agent from `assets/agents.json`. Aliases: `--agent`, `-a`. |
+| `--target <path>` | Install directly into this skills directory, bypassing agent lookup. |
+| `--scope global|project` | Choose global or project skills directory for agent targets. |
+| `--global`, `-g` | Alias for `--scope global`. |
+| `--project`, `-p` | Alias for `--scope project`. |
+
+Default behavior:
+
+1. Use `defaults.target_agents` from config when non-empty.
+2. Otherwise detect installed agents by checking each agent's `detect_paths`.
+3. If no agents are detected, fall back to `universal`.
+
+Driver mapping:
+
+| Driver | How the plan is applied |
+|---|---|
+| `npx-skills` | Converts target agents to `npx skills -a <agent>` flags. Local `tabula` maps to upstream `universal`. |
+| `clawhub` | Installs once per resolved target using `clawhub --workdir <parent> --dir <basename> install <slug>`. |
+| `git-symlink` | Creates the managed symlink once per resolved target directory. |
 
 ## Registry fields
 
@@ -99,7 +128,7 @@ Each `scripts/drivers/<installer>.sh` accepts these subcommands:
 |---|---|
 | `SKILL_ISSUE_DIR` | Override skill root (auto-detected from script path). |
 | `SKILL_ISSUE_CONFIG` | Override config file path. |
-| `SKILL_ISSUE_TARGET` | (git-symlink driver) override link target dir; default `~/.agents/skills`. |
+| `SKILL_ISSUE_TARGET` | Legacy `git-symlink` override for one target directory. Prefer `--target <path>`. |
 
 ## Troubleshooting
 
@@ -116,10 +145,10 @@ Each `scripts/drivers/<installer>.sh` accepts these subcommands:
 ## Compatibility notes
 
 - ClawHub uses GitHub OAuth for publishing; `clawhub install` works without login but `clawhub sync` (telemetry) needs it.
-- `npx-skills` defaults to upstream `find-skills` behavior: global, non-interactive install (`-g -y`) without forcing `--agent`, letting `npx skills` auto-detect installed agents.
-- Use `scripts/install.sh <hub> <skill> -- -a <agent>` only when the user explicitly names a target agent. Supported agent names and paths are owned by the upstream Skills CLI (`npx skills`).
-- To force agent targets globally, set `defaults.target_agents` in `~/.config/skill-issue/config.json`; otherwise leave it empty for agent-neutral behavior.
-- `git-symlink` is intentionally simpler and defaults to `~/.agents/skills`. Override with `SKILL_ISSUE_TARGET=/path/to/skills` when using it for a specific agent.
+- `npx-skills` uses the shared target resolver, then delegates final installation mechanics to upstream `npx skills`.
+- `clawhub` does not autodetect generic coding agents itself; `skill-issue` supplies target directories via `--workdir`/`--dir`.
+- `git-symlink` uses the same resolved target directories instead of hard-coding `~/.agents/skills`.
+- If an agent is missing from `assets/agents.json`, use `--target <path>` or add the agent mapping.
 
 ## Curated hubs (assets/registry.json)
 
