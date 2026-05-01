@@ -5,7 +5,7 @@
     "before_install_skill": false
   },
   "defaults": {
-    "target_agents": ["claude-code", "opencode"],
+    "target_agents": [],
     "method": "symlink",
     "scope": "global"
   },

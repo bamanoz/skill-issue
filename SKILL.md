@@ -23,9 +23,10 @@ Requires `jq`, `curl`. Per-hub: `npx` (npx-skills), `clawhub` CLI (ClawHub), `gi
 
 ### 1. Install a skill
 
-User names a hub + skill → run `install.sh`. Pass agent flags after `--`:
+User names a hub + skill → run `install.sh`. By default, the `npx-skills` driver follows Vercel's `find-skills` pattern: global, non-interactive install (`-g -y`) while letting `npx skills` auto-detect installed agents. Pass explicit agent flags after `--` only when the user names a target agent:
 ```bash
-scripts/install.sh anthropic-skills pdf -- -a claude-code -g -y
+scripts/install.sh anthropic-skills pdf
+scripts/install.sh anthropic-skills pdf -- -a claude-code
 ```
 
 If the user gives `owner/repo` instead of a registered hub name, `install.sh` accepts it as **ephemeral** (one-shot, not persisted) and prints a `[notice]` to stderr. **Tell the user** the hub isn't in their registry and offer `register-hub.sh` as a follow-up if they want to keep it.

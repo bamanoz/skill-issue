@@ -20,7 +20,7 @@ Path: `~/.config/skill-issue/config.json` (override with `SKILL_ISSUE_CONFIG`).
     "before_install_skill": false
   },
   "defaults": {
-    "target_agents": ["claude-code", "opencode"],
+    "target_agents": [],
     "method": "symlink",
     "scope": "global"
   },
@@ -116,9 +116,10 @@ Each `scripts/drivers/<installer>.sh` accepts these subcommands:
 ## Compatibility notes
 
 - ClawHub uses GitHub OAuth for publishing; `clawhub install` works without login but `clawhub sync` (telemetry) needs it.
-- `npx skills` auto-detects which agents are installed and prompts. Pass `-a <agent>` and `-y` for non-interactive.
-- For OpenCode, the global skill path is `~/.config/opencode/skills/`. Pass `-a opencode -g` to `npx skills`.
-- For Claude Code, the path is `~/.claude/skills/`. Pass `-a claude-code -g`.
+- `npx-skills` defaults to upstream `find-skills` behavior: global, non-interactive install (`-g -y`) without forcing `--agent`, letting `npx skills` auto-detect installed agents.
+- Use `scripts/install.sh <hub> <skill> -- -a <agent>` only when the user explicitly names a target agent. Supported agent names and paths are owned by the upstream Skills CLI (`npx skills`).
+- To force agent targets globally, set `defaults.target_agents` in `~/.config/skill-issue/config.json`; otherwise leave it empty for agent-neutral behavior.
+- `git-symlink` is intentionally simpler and defaults to `~/.agents/skills`. Override with `SKILL_ISSUE_TARGET=/path/to/skills` when using it for a specific agent.
 
 ## Curated hubs (assets/registry.json)
 
